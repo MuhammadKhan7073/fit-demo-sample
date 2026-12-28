@@ -23,13 +23,23 @@ const un=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.leng
 function load(o){const p=Float32Array.from(un(o.p,Int16Array),v=>v/150),w=Float32Array.from(un(o.w,Uint8Array),v=>v/255),x=Float32Array.from(un(o.x,Uint8Array)),i=un(o.i,Uint16Array),q=new Float32Array(o.n*4);
   for(let n=0;n<o.n;n++){const X=Math.abs(p[n*3]),Y=p[n*3+1],Z=p[n*3+2];let be=1e9,S=0;for(let a=0;a<2;a++){const A=D.ARM[a],B=D.ARM[a+1],d=B.map((v,e)=>v-A[e]),L=Math.hypot(...d);let t=((X-A[0])*d[0]+(Y-A[1])*d[1]+(Z-A[2])*d[2])/L/L;t=a?Math.max(0,t):cl(t,0,1);const P=A.map((v,e)=>v+d[e]*t),r=Math.hypot(X-P[0],Y-P[1],Z-P[2]);if(r<be){be=r;q.set([P[0],P[1],P[2],S+t*L],n*4)}S+=L}}
   const g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('base',new BufferAttribute(p,3));g.setAttribute('extra',new BufferAttribute(x,1));g.setAttribute('arm',new BufferAttribute(w,1));g.setIndex(new BufferAttribute(i,1));return{g,p,w,q,n:o.n}}
+const hull=p=>{p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),h=q=>{const s=[];for(const x of q){while(s.length>1&&c(s[s.length-2],s[s.length-1],x)<=0)s.pop();s.push(x)}s.pop();return s},u=[...h(p),...h(p.slice().reverse())];return{u,c:u.reduce((s,a,i)=>{const b=u[(i+1)%u.length];return s+Math.hypot(a[0]-b[0],a[1]-b[1])},0)}};
+// the solved hull, read at the same shares of its length as the stored tape
+const follow=(H,{u,c})=>{const L=(q,i)=>{const a=q[i],b=q[(i+1)%q.length];return Math.hypot(a[0]-b[0],a[1]-b[1])};let T=0;H.forEach((_,i)=>T+=L(H,i));let s=0,j=0,at=0;return H.map((_,i)=>{const w=s/T*c;s+=L(H,i);while(j<u.length-1&&at+L(u,j)<w)at+=L(u,j++);const a=u[j],b=u[(j+1)%u.length],t=cl((w-at)/(L(u,j)||1),0,1);return[mix(a[0],b[0],t),mix(a[1],b[1],t)]})};
+function slice(m,y){const I=m.g.index.array,o=[];for(let i=0;i<I.length;i+=3)for(let e=0;e<3;e++){const a=I[i+e],b=I[i+(e+1)%3];if(a>b||m.w[a]>.5||m.w[b]>.5)continue;const A=m.p[a*3+1]-y,B=m.p[b*3+1]-y;if((A<0)!==(B<0))o.push([a,b,A/(A-B)])}return o}
 const body=load(D.body),dress=load(D.dress);dress.g.setAttribute('color',new BufferAttribute(new Float32Array(dress.n*3),3));
+body.cut=slice(body,121);dress.cut=slice(dress,121);
 const track=(rows,y)=>{if(y<=rows[0][0])return rows[0][1];for(let i=1;i<rows.length;i++)if(y<rows[i][0]){const a=rows[i-1],b=rows[i];return mix(a[1],b[1],sm((y-a[0])/(b[0]-a[0])))}return rows[rows.length-1][1]};
 const bodyScale=b=>({h:b.height/168,s:b.shoulder/39,b:b.bust/D.B.bust,w:b.waist/D.B.waist,p:b.hip/D.B.hip});
 const tracks=(r,g)=>{const soft=1+(r.b-1)*.35;return{x:[[0,g?r.p:1+(r.p-1)*.25],[12,g?r.p:1+(r.p-1)*.3],[45,g?r.p:1+(r.p-1)*.55],[87,r.p],[104,r.w],[121,r.b],[133,r.s],[144,soft],[152,1]],z:[[0,g?r.p:1],[12,g?r.p:1+(r.p-1)*.3],[45,g?r.p:1+(r.p-1)*.55],[87,r.p],[104,r.w],[121,r.b],[134,1+(r.b-1)*.6],[144,soft],[152,1]]}};
-function shape(m,b,G){const B=bodyScale(b),h=B.h;let r=B,hem=0,ez=0;
+function shape(m,b,G){const B=bodyScale(b),h=B.h;let r={...B},hem=0,ez=0;
   if(G){const c=(k)=>Math.max(G[k],b[k]+4.5)/D.G[k];r={h,s:Math.max(G.shoulder,b.shoulder-.4)/39,b:c('bust'),w:c('waist'),p:c('hip')};hem=143*h-G.length;ez=cl((G.hip-b.hip-2)/14,0,1.4)}
-  const T=tracks(r,!!G),pos=m.g.attributes.position.array,p=m.p,q=m.q,w=m.w,ra=1+.55*((B.b+B.w)/2-1)+(G?cl((G.bust-b.bust-7)/70,-.03,.2):0),fat=Math.max(0,B.p-1,(B.w-1)*.8);
+  const pos=m.g.attributes.position.array,p=m.p,q=m.q,w=m.w,ra=1+.55*((B.b+B.w)/2-1)+(G?cl((G.bust-b.bust-7)/70,-.03,.2):0),fat=Math.max(0,B.p-1,(B.w-1)*.8);
+  // the armpits move with the arm, so the bust scale is solved until the tape reads the asked number
+  const want=r.b*(G?D.G:D.B).bust,arm=(n)=>{const j=n*4,x=p[n*3],sg=x<0?-1:1,s=q[j+3];return[(q[j]+15.6*(B.s-1)+cl(s/45,0,1.4)*fat*15)*sg+(x-q[j]*sg)*ra,q[j+2]+(p[n*3+2]-q[j+2])*ra]};
+  const at=n=>{const a=arm(n),k=w[n];return[mix(p[n*3]*r.b,a[0],k),mix(p[n*3+2]*r.b,a[1],k)]};
+  for(let e=0;e<4;e++){const o=hull(m.cut.map(([a,b,t])=>{const A=at(a),B=at(b);return[mix(A[0],B[0],t),mix(A[1],B[1],t)]}));m.tape=o;r.b*=1+(want/o.c-1)*1.1}
+  const T=tracks(r,!!G);
   for(let n=0;n<m.n;n++){const i=n*3,x=p[i],y=p[i+1],z=p[i+2],sg=x<0?-1:1;let X=x*track(T.x,y),Z=z*track(T.z,y),Y=y*h;
     if(G&&y<87){const t=(87-y)/(87-D.HEM);Y=mix(87*h,hem,t);const a=Math.atan2(z,x),f=sm(cl(t*1.15,0,1))*(.45+1.5*ez)*(Math.sin(a*8+.6)+.45*Math.sin(a*13+2));const L=Math.hypot(X,Z)||1;X+=X/L*f;Z+=Z/L*f}
     const k=w[n];if(k>0){const j=n*4,s=q[j+3],dx=15.6*(B.s-1)+cl(s/45,0,1.4)*fat*15,ax=(q[j]+dx)*sg,XA=ax+(x-q[j]*sg)*ra,YA=(q[j+1]+(y-q[j+1])*ra)*h,ZA=q[j+2]+(z-q[j+2])*ra;X=mix(X,XA,k);Y=mix(Y,YA,k);Z=mix(Z,ZA,k)}
@@ -59,7 +69,7 @@ const beam=new LineSegments(new BufferGeometry().setAttribute('position',new Buf
 const tape=(()=>{const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');x.fillStyle='#f6d768';x.fillRect(0,0,512,64);x.fillStyle='#3a1a17';for(let i=0;i<20;i++){x.fillRect(i*25.6,0,i%5?3:5,i%5?22:40)}const t=new CanvasTexture(c);t.wrapS=RepeatWrapping;t.colorSpace=SRGBColorSpace;t.anisotropy=4;return t})();
 const LV={bust:121,waist:104,hip:87},rings={};
 for(const k in LV){const N=D.H[k].length+1,g=new BufferGeometry();g.setAttribute('position',new BufferAttribute(new Float32Array(N*6),3));const uv=new Float32Array(N*4),I=[];let s=0;for(let i=0;i<N;i++){const p=D.H[k][i%(N-1)],o=D.H[k][(i+N-2)%(N-1)];if(i)s+=Math.hypot(p[0]-o[0],p[1]-o[1]);uv.set([s/20,0,s/20,1],i*4);if(i)I.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}g.setAttribute('uv',new BufferAttribute(uv,2));g.setIndex(I);const m=new Mesh(g,new MeshBasicMaterial({map:tape,side:DoubleSide}));m.frustumCulled=false;m.visible=false;fig.add(m);rings[k]=m}
-function layTapes(b){for(const k in LV){const m=rings[k],a=m.geometry.attributes.position.array,H=D.H[k],s=b[k]/D.B[k],y=LV[k]*b.height/168;for(let i=0;i<=H.length;i++){const p=H[i%H.length],x=p[0]*s,z=p[1]*s,L=Math.hypot(x,z)||1,X=x+x/L*.5,Z=z+z/L*.5;a.set([X,y-1,Z,X,y+1,Z],i*6)}m.geometry.attributes.position.needsUpdate=true}}
+function layTapes(b){for(const k in LV){const m=rings[k],a=m.geometry.attributes.position.array,own=k==='bust'&&body.tape,H=own?follow(D.H[k],own):D.H[k],s=own?1:b[k]/D.B[k],off=own?.8:.5,y=LV[k]*b.height/168;for(let i=0;i<=H.length;i++){const p=H[i%H.length],x=p[0]*s,z=p[1]*s,L=Math.hypot(x,z)||1,X=x+x/L*off,Z=z+z/L*off;a.set([X,y-1,Z,X,y+1,Z],i*6)}m.geometry.attributes.position.needsUpdate=true}}
 /* ---------- state ---------- */
 const S={step:0,scan:0,to:{...PEOPLE[0]},now:{...PEOPLE[0]},size:best(PEOPLE[0]),g:null,picked:false,map:true,near:false,rot:0,rotTo:0,zoom:0,busy:false};S.g={...S.size};
 let dirty=true,moved=true;const anim=[];

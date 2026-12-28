@@ -12,16 +12,16 @@ const slab=(x,z,a,b)=>{const k0=len(x/a,z/b),k1=len(x/a/a,z/b/b);return k1<1e-9?
 const torso=spline([[74,14.6,9.2,-.4],[82,17.3,10.4,-.6],[88,17.6,10.6,-.7],[95,16,9.9,-.2],[104,12.9,9.1,.5],[112,13.3,9.3,.3],[121,14.7,9.7,-.2],[129,15.4,9.2,-.8],[133,15.2,7.6,-1.4],[137,12.6,6.2,-1.7],[141,8.2,5.6,-1.6],[145,5.9,5.3,-.8],[149,5.2,5.2,-.1],[156,5.2,5.4,.9]]);
 const leg=spline([[2,7.7,-2.2,3.2],[10,7.7,-1.7,3.3],[22,7.9,-1.6,4.4],[33,8.1,-1.6,5.7],[40,8.1,-.8,5.4],[47,8.1,.2,5.6],[56,8.3,.3,6.8],[68,8.6,0,8.3],[80,8.8,-.4,9]]);
 export const ARM=[[15.6,131.2,-1.4],[27,111,-1.6],[35.2,88.5,2.2]];
-const armR=spline([[0,4.75],[8,4.7],[16,4.25],[25.7,3.6],[32,3.8],[40,3.1],[50,2.3]]);
+const armR=spline([[0,4.75],[8,4.7],[16,4.25],[25.7,3.6],[32,3.8],[40,3.1],[47,2.6],[52,2.1]]);
 function armAxis(x,y,z){let best=1e9,q=null,s0=0,S=0;for(let i=0;i<2;i++){const a=ARM[i],b=ARM[i+1],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=len(...d);let t=((x-a[0])*d[0]+(y-a[1])*d[1]+(z-a[2])*d[2])/L/L;t=cl(t,0,1);const p=[a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t],e=len(x-p[0],y-p[1],z-p[2]);if(e<best){best=e;q=p;S=s0+t*L}s0+=L}return{d:best,q,s:S}}
 function cap(x,y,z,a,b,r1,r2,fz=1){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],t=cl(((x-a[0])*d[0]+(y-a[1])*d[1]+(z-a[2])*d[2])/L2,0,1);return len(x-a[0]-d[0]*t,y-a[1]-d[1]*t,(z-a[2]-d[2]*t)*fz)-(r1+(r2-r1)*t)}
 const dTorso=(ax,y,z)=>{const[a,b,c]=torso(y);let d=slab(ax,z-c,a,b);d=smax(d,y-157,2);d=smax(d,71-y,6);return d};
 const bust=(ax,y,z)=>ell(ax,y,z,6.9,120.5,5.2,6.3,6.8,6.4),seat=(ax,y,z)=>ell(ax,y,z,7.4,87,-5.4,8.2,9,7);
 const dArm=(ax,y,z)=>{const m=armAxis(ax,y,z);let d=m.d-armR(m.s)[0];
- // hand: flat palm, finger block, thumb
- const w=ARM[2];d=smin(d,cap(ax,y,z,[w[0]+.5,w[1]-1.5,w[2]+.4],[w[0]+2.6,w[1]-8,w[2]+1.4],2.1,2.2,.56),2.6);
- d=smin(d,cap(ax,y,z,[w[0]+2.6,w[1]-8,w[2]+1.4],[w[0]+3.3,w[1]-15.4,w[2]+2.6],1.75,1.15,.5),2);
- d=smin(d,cap(ax,y,z,[w[0]+.8,w[1]-3,w[2]+2.6],[w[0]+1.6,w[1]-9.5,w[2]+6.2],1.15,.8),1.4);return d};
+ // hand: a closed mitten, turned a little so the back of the hand shows from the front
+ const w=ARM[2],C=.77,S=.64,dx=ax-w[0],dz=z-w[2],n=dx*C-dz*S,f=dx*S+dz*C,v=y-w[1];
+ d=smin(d,ell(n,v,f,.5,-8.2,.6,1.75,9.2,3.5),2.4);
+ d=smin(d,cap(n,v,f,[.3,-4.2,2.2],[-.3,-10,4.6],1.05,.85),1.5);return d};
 const dLeg=(ax,y,z)=>{const[cx,cz,r]=leg(y);let d=(len(ax-cx,z-cz)-r)*.97;d=smax(d,y-84,3);d=smax(d,2-y,1);
  let f=cap(ax,y,z,[7.7,3.2,-3.6],[8.6,2.4,7.5],3.4,2.9);f=smin(f,cap(ax,y,z,[8.6,2.2,7.5],[9,1.6,13],2.9,1.9),2);f=smax(f,.2-y,.8);return smin(d,f,3)};
 const dHead=(ax,y,z)=>{let d=ell(ax,y,z,0,158.6,.8,7.2,9.4,8.8);d=smin(d,ell(ax,y,z,0,152.8,3.6,5,5.8,5.4),4);d=smin(d,ell(ax,y,z,0,155.6,9.2,1,2.6,1.5),2.2);return d};
