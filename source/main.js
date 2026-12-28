@@ -17,7 +17,11 @@ function area(k,g,b){ // difference between dress and body, in cm, against the r
 const KEYS=['shoulder','bust','waist','hip','length'];
 const fitOf=(g,b)=>KEYS.map(k=>area(k,g,b));
 const cost=(g,b)=>fitOf(g,b).reduce((s,a)=>s+(a.k==='length'?.3:1)*(a.e<0?2.2*a.e*a.e:a.e*a.e),0);
-const best=b=>SIZES.reduce((m,g)=>cost(g,b)<cost(m,b)?g:m);
+const AT={shoulder:'shoulders',bust:'bust',waist:'waist',hip:'hips'};
+const off=(g,b)=>fitOf(g,b).filter(a=>a.k!=='length'&&(a.e<-7||a.e>14)); // places where a size cannot be worn well
+const best=b=>{const ok=SIZES.filter(g=>!off(g,b).length);return(ok.length?ok:SIZES).reduce((m,g)=>cost(g,b)<cost(m,b)?g:m)};
+const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+const where=(g,b)=>{const o=off(g,b),q=s=>o.filter(a=>s*a.e>0).map(a=>AT[a.k]),t=q(-1),w=q(1);return[t.length?'too tight at the '+list(t):'',w.length?'too wide at the '+list(w):''].filter(Boolean).join(' and ')};
 /* ---------- meshes ---------- */
 const un=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
 function load(o){const p=Float32Array.from(un(o.p,Int16Array),v=>v/150),w=Float32Array.from(un(o.w,Uint8Array),v=>v/255),x=Float32Array.from(un(o.x,Uint8Array)),i=un(o.i,Uint16Array),q=new Float32Array(o.n*4);
@@ -107,7 +111,7 @@ function go(n){if(S.busy)return;if(n>0&&S.scan<2){S.scan=2;U.seen.value=1}const 
 function put(){moved=true;S.busy=true;S.rotTo=.35;const top=S.now.height*.88;U.drop.value=top;play(1000,q=>{U.drop.value=mix(top,0,sm(q))},()=>{U.drop.value=-9;S.busy=false;ui()})}
 function setSize(name){S.size=SIZES.find(s=>s.name===name);S.picked=true;ui();dirty=true}
 function measure(k,val){S.to[k]=val;if(S.step===2&&!S.picked)S.size=best(S.to);ui()}
-function ui(){const b=S.to,rec=best(b);
+function ui(){const b=S.to,rec=best(b),none=off(rec,b).length>0;
   $$('[data-in]').forEach(i=>{const k=i.dataset.in,m=M.find(m=>m[0]===k);if(document.activeElement!==i||+i.value!==b[k])i.value=b[k];i.style.setProperty('--at',(b[k]-m[2])/(m[3]-m[2]));i.setAttribute('aria-valuetext',b[k]+' centimetres')});$$('[data-out]').forEach(o=>o.textContent=fmt(b[o.dataset.out]));
   $$('#steps button').forEach((x,i)=>{x.setAttribute('aria-current',i===S.step?'step':'false')});$$('.step').forEach((x,i)=>x.hidden=i!==S.step);
   document.body.dataset.scan=S.scan;document.body.classList.toggle('busy',S.busy);
@@ -115,10 +119,11 @@ function ui(){const b=S.to,rec=best(b);
   $('#saytext').textContent=S.scan===0?'This is an example figure. Tap to see how a phone reads it from the front.':S.scan===1?'The figure turns, and the phone reads it from the side.':'Five measures found. Drag any tape to change it.';
   $('#again').hidden=S.scan<2;$('#shot span').textContent=S.scan===0?'Front scan':S.scan===1?'Side scan':'Front and side done';
   $$('#people button').forEach((x,i)=>x.setAttribute('aria-pressed',M.every(m=>PEOPLE[i][m[0]]===b[m[0]])));
-  $$('#sizes button').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.s===S.size.name);x.classList.toggle('rec',x.dataset.s===rec.name)});
+  $$('#sizes button').forEach(x=>{x.setAttribute('aria-pressed',x.dataset.s===S.size.name);x.classList.toggle('rec',!none&&x.dataset.s===rec.name)});
   const F=fitOf(S.size,b),W=[...F].filter(a=>a.k!=='length').sort((a,c)=>Math.abs(c.e)-Math.abs(a.e))[0];
-  $('#verdict').textContent=S.size.name+': '+W.word;const NAME={shoulder:'shoulders',bust:'bust',waist:'waist',hip:'hips'};
-  $('#why').textContent=S.size===rec?(W.word==='Perfect Fit'?'This is the size for these measures.':'This is the closest size. Look at the '+NAME[W.k]+'.'):'For these measures we suggest '+rec.name+'.';$('#back').hidden=S.size===rec;$('#back').textContent='Show '+rec.name;
+  $('#verdict').textContent=none&&S.size===rec?'No size sits well yet':S.size.name+': '+W.word;const L=F.find(a=>a.k==='length'),len=L.e<-3.5?' At this height the dress ends shorter.':L.e>3.5?' At this height the dress ends longer.':'';
+  $('#ask').hidden=!none;$('#askdone').hidden=true;
+  $('#why').textContent=none?(S.size===rec?rec.name+' comes closest, but it is '+where(rec,b)+'.':'No size sits well on these measures. '+rec.name+' comes closest.'):S.size===rec?(W.word==='Perfect Fit'?'This is the size for these measures.':'This is the closest size. Look at the '+AT[W.k]+'.')+len:'For these measures we suggest '+rec.name+'.';$('#back').hidden=S.size===rec;$('#back').textContent='Show '+rec.name;
   F.forEach(a=>{const r=$('#fit-'+a.k);r.querySelector('b').textContent=a.word;r.querySelector('i').style.setProperty('--t',a.t);r.dataset.fit=a.e<-3.5?'tight':a.e>3.5?'loose':'ok'});
   $('#maptoggle').setAttribute('aria-pressed',S.map);$('#legend').style.visibility=S.step===2&&S.map?'visible':'hidden';$('#near').textContent=S.near?'Whole figure':'Closer';$('#near').hidden=S.step===0;dirty=true}
 /* ---------- controls ---------- */
@@ -128,9 +133,9 @@ $$('#steps button').forEach((b,i)=>b.onclick=()=>go(i));$$('[data-go]').forEach(
 $$('[data-in]').forEach(i=>i.addEventListener('input',()=>measure(i.dataset.in,+i.value)));
 $$('#people button').forEach((b,i)=>b.onclick=()=>{Object.assign(S.to,PEOPLE[i]);S.picked=false;S.size=best(S.to);ui()});
 $$('#sizes button').forEach(b=>b.onclick=()=>{setSize(b.dataset.s);const F=fitOf(S.size,S.to);say('Size '+S.size.name+'. '+F.map(a=>a.k+' '+a.word).join(', '))});
-$('#back').onclick=()=>{setSize(best(S.to).name);S.picked=false};$('#maptoggle').onclick=()=>{S.map=!S.map;moved=true;ui()};$('#near').onclick=()=>{S.near=!S.near;ui()};
+$('#back').onclick=()=>{setSize(best(S.to).name);S.picked=false};$('#maptoggle').onclick=()=>{S.map=!S.map;moved=true;ui()};$('#askbtn').onclick=()=>{$('#askdone').hidden=false};$('#near').onclick=()=>{S.near=!S.near;ui()};
 let dn=null;box.addEventListener('pointerdown',e=>{if(e.target.closest('button')||S.busy)return;dn={x:e.clientX,r:S.rotTo};box.setPointerCapture(e.pointerId)});box.addEventListener('pointermove',e=>{if(dn){S.rotTo=dn.r+(e.clientX-dn.x)*.011;document.body.classList.add('turned')}});for(const n of['pointerup','pointercancel'])box.addEventListener(n,()=>dn=null);
 cv.addEventListener('keydown',e=>{const d={ArrowLeft:-.3,ArrowRight:.3}[e.key];if(d&&!S.busy){S.rotTo+=d;e.preventDefault()}});
 new ResizeObserver(size).observe(box);U.scan.value=999;size();ui();if(R){cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{moved=true;size()});requestAnimationFrame(frame)}
 /* small door for our own tests */
-window.fitDemo={state:S,body,dress,area,best,SIZES};
+window.fitDemo={state:S,body,dress,area,best,off,SIZES};
