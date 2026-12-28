@@ -24,6 +24,7 @@
   <p id="sample">Sample with example measures. No camera is used.</p>
   <nav id="steps" aria-label="Steps"><button type="button">Scan</button><button type="button">Avatar</button><button type="button">Fit</button></nav>
   <div class="step">
+    <p id="intro">Two scans, five measures, then one dress in six sizes. <button class="plain in" type="button" data-go="2">Go straight to the fit</button></p>
     <h1 id="h0" tabindex="-1">Front scan</h1>
     <p id="saytext"></p>
     <button class="main" id="scanbtn" type="button">Start front scan</button>
@@ -42,6 +43,7 @@
     <div id="sizes" role="group" aria-label="Size"></div>
     <p id="verdict"></p>
     <p><span id="why"></span> <button class="plain in" id="back" type="button" hidden></button></p>
+    <div id="ask" hidden><button class="main" id="askbtn" type="button">Ask us about these measures</button><p id="askdone" role="status" hidden>On a live site this sends the five measures to the shop. Nothing is sent in this sample.</p></div>
     <div id="legend" aria-hidden="true"><i></i><span>Tight</span><span>Fits</span><span>Loose</span></div>
     <ul id="areas"></ul>
     <button class="plain" id="maptoggle" type="button" aria-pressed="true">Fit colours</button>
