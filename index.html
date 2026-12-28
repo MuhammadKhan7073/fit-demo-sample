@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scan, avatar, fit: a click-through sample</title>
+<meta name="description" content="A click-through sample: front scan, side scan, avatar with measurements and virtual try-on. Example measures only, no camera.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%237b3734'/%3E%3Crect y='11' width='32' height='11' fill='%23f6d768'/%3E%3Cpath d='M4 11v6M10 11v4M16 11v6M22 11v4M28 11v6' stroke='%233a1a17' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-step="0" data-scan="0">
+<main>
+<section id="stage" aria-label="Figure">
+  <canvas id="view" tabindex="0" role="img" aria-label="Example figure in 3D. Use the left and right arrow keys to turn it."></canvas>
+  <div id="shot" aria-hidden="true"><span>Front scan</span></div>
+  <svg id="lead" aria-hidden="true"><line data-k="height"/><line data-k="shoulder"/><line data-k="bust"/><line data-k="waist"/><line data-k="hip"/><line data-k="length"/></svg>
+  <div id="tags" aria-hidden="true"><p data-k="height"><span>Height</span><b></b></p><p data-k="shoulder"><span>Shoulders</span><b></b></p><p data-k="bust"><span>Bust</span><b></b></p><p data-k="waist"><span>Waist</span><b></b></p><p data-k="hip"><span>Hips</span><b></b></p><p data-k="length"><span>Length</span><b></b></p></div>
+  <p id="turn" aria-hidden="true">Drag to turn</p>
+  <button id="near" type="button" hidden>Closer</button>
+  <p id="nogl">This browser cannot show the 3D figure. The measures and sizes still work.</p>
+</section>
+<section id="panel">
+  <p id="sample">Sample with example measures. No camera is used.</p>
+  <nav id="steps" aria-label="Steps"><button type="button">Scan</button><button type="button">Avatar</button><button type="button">Fit</button></nav>
+  <div class="step">
+    <h1 id="h0" tabindex="-1">Front scan</h1>
+    <p id="saytext"></p>
+    <button class="main" id="scanbtn" type="button">Start front scan</button>
+    <div id="found" hidden><div class="tapes" data-tapes="a"></div><button class="main" type="button" data-go="1">See the avatar</button></div>
+    <button class="plain" id="again" type="button" hidden>Scan again</button>
+  </div>
+  <div class="step" hidden>
+    <h1 id="h1" tabindex="-1">Avatar with measurements</h1>
+    <p>The figure follows every tape.</p>
+    <div id="people" role="group" aria-label="Example figures"><button type="button">Example A</button><button type="button">Example B</button><button type="button">Example C</button></div>
+    <div class="tapes" data-tapes="b"></div>
+    <button class="main" type="button" data-go="2">Try on the dress</button>
+  </div>
+  <div class="step" hidden>
+    <h1 id="h2" tabindex="-1">See the fit</h1>
+    <div id="sizes" role="group" aria-label="Size"></div>
+    <p id="verdict"></p>
+    <p><span id="why"></span> <button class="plain in" id="back" type="button" hidden></button></p>
+    <div id="legend" aria-hidden="true"><i></i><span>Tight</span><span>Fits</span><span>Loose</span></div>
+    <ul id="areas"></ul>
+    <button class="plain" id="maptoggle" type="button" aria-pressed="true">Fit colours</button>
+    <button class="plain" type="button" data-go="1">Change the measures</button>
+  </div>
+  <p id="foot">Own concept by Muhammad Khan, Digitalizers, not a client job. The size chart is an example too.</p>
+  <p id="live" role="status"></p>
+</section>
+</main>
+<script>
+(function(){var M=[['height','Height',148,186,168],['shoulder','Shoulders',35,47,39.5],['bust','Bust',78,124,94],['waist','Waist',58,110,76],['hip','Hips',84,130,102]];
+document.querySelectorAll('[data-tapes]').forEach(function(t){t.innerHTML=M.map(function(m){var id=t.dataset.tapes+m[0];return '<div class="tape"><label for="'+id+'">'+m[1]+'</label><output data-out="'+m[0]+'" for="'+id+'"></output><input type="range" id="'+id+'" data-in="'+m[0]+'" min="'+m[2]+'" max="'+m[3]+'" step="0.5" value="'+m[4]+'"></div>'}).join('')});
+document.getElementById('sizes').innerHTML=['XS','S','M','L','XL','XXL'].map(function(s){return '<button type="button" data-s="'+s+'">'+s+'</button>'}).join('');
+document.getElementById('areas').innerHTML=[['shoulder','Shoulders'],['bust','Bust'],['waist','Waist'],['hip','Hips'],['length','Length']].map(function(a){return '<li id="fit-'+a[0]+'"><span>'+a[1]+'</span><i></i><b></b></li>'}).join('')})();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
